@@ -1,0 +1,3 @@
+import { BadRequestException } from '@nestjs/common';
+export function calculateRentalDays(start:Date,end:Date):number{const duration=end.getTime()-start.getTime();if(!Number.isFinite(duration)||duration<=0)throw new BadRequestException('End date must be after start date');return Math.max(1,Math.ceil(duration/86400000));}
+export function calculateRentalTotal(days:number,dailyPrice:string|number):string{const price=Number(dailyPrice);if(!Number.isSafeInteger(days)||days<1||!Number.isFinite(price)||price<=0)throw new BadRequestException('Invalid rental price or duration');const cents=Math.round(price*100)*days;if(!Number.isSafeInteger(cents))throw new BadRequestException('Rental total is out of range');return(cents/100).toFixed(2);}
