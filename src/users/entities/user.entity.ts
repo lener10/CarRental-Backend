@@ -21,7 +21,13 @@ export class User {
   @Column({ unique: true, length: 190 }) email!: string;
   @Column({ name: "password_hash", select: false, length: 255 })
   passwordHash!: string;
-  @Column({ name: "profile_image_url", type: "varchar", nullable: true, length: 500 }) profileImageUrl!: string | null;
+  @Column({
+    name: "profile_image_url",
+    type: "varchar",
+    nullable: true,
+    length: 500,
+  })
+  profileImageUrl!: string | null;
   @Column({ type: "varchar", nullable: true, length: 40 }) phone!:
     | string
     | null;

@@ -64,8 +64,11 @@ export class MailService {
       from: this.from,
       to: email,
       subject: "Votre accès CarRental",
-      text: `Bonjour ${firstName},\n\nVotre compte CarRental a ete cree. Votre mot de passe temporaire est : ${password}\n\nConnectez-vous avec cette adresse e-mail et changez ce mot de passe avant d'acceder a l'application.\n\nSi vous n'attendiez pas ce message, contactez votre administrateur.`,
-      html: `<p>Bonjour ${escapeHtml(firstName)},</p><p>Votre compte CarRental a ete cree. Voici votre mot de passe temporaire :</p><p><strong>${escapeHtml(password)}</strong></p><p>Connectez-vous avec cette adresse e-mail et changez ce mot de passe avant d'acceder a l'application.</p><p>Si vous n'attendiez pas ce message, contactez votre administrateur.</p>`,
+      text: `Bonjour ${firstName},\n\nVotre compte CarRental a ete cree. Votre mot de passe temporaire est : 
+      ${password}\n\nConnectez-vous avec cette adresse e-mail et changez ce mot de passe avant d'acceder a l'application.
+      \n\nSi vous n'attendiez pas ce message, contactez votre administrateur.`,
+      html: `<p>Bonjour ${escapeHtml(firstName)},</p><p>Votre compte CarRental a ete cree. Voici votre mot de passe temporaire
+       :</p><p><strong>${escapeHtml(password)}</strong></p><p>Connectez-vous avec cette adresse e-mail et changez ce mot de passe avant d'acceder a l'application.</p><p>Si vous n'attendiez pas ce message, contactez votre administrateur.</p>`,
     });
     const accepted = (result.accepted ?? []).some(
       (recipient) => recipient.toLowerCase() === email.toLowerCase(),
