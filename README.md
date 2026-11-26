@@ -1,4 +1,4 @@
-﻿# CarRental Manager Backend
+# CarRental Manager Backend
 
 NestJS, TypeScript, MySQL and TypeORM REST API. API prefix: `/api`. Swagger: `/api/docs`.
 
