@@ -24,7 +24,7 @@ Never commit `.env`. TypeORM synchronizes the entity schema automatically in dev
 
 ## First administrator
 
-There is no public sign-up route. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 12 characters), `ADMIN_FIRST_NAME` and `ADMIN_LAST_NAME`, then run `npm run seed:admin`. The script hashes the password with bcrypt and refuses duplicate email addresses. Do not commit these environment values.
+There is no public sign-up route. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 8 characters), `ADMIN_FIRST_NAME` and `ADMIN_LAST_NAME`, then run `npm run seed:admin`. The script hashes the password with bcrypt and refuses duplicate email addresses. Do not commit these environment values.
 
 ## Authentication and routes
 
