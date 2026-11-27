@@ -1,6 +1,6 @@
-﻿import { Injectable, NotFoundException } from '@nestjs/common'
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { Repository } from 'typeorm'
+import { DeepPartial, Repository } from 'typeorm'
 import { CrudService } from '../common/crud.service'
 import { Rental } from '../rentals/entities/rental.entity'
 import { Client } from './entities/client.entity'
@@ -12,6 +12,23 @@ export class ClientsService extends CrudService<Client> {
     @InjectRepository(Rental) private readonly rentals: Repository<Rental>,
   ) {
     super(clients, ['firstName', 'lastName', 'phone', 'email'])
+  }
+
+  async create(data: DeepPartial<Client>) {
+    if (data.phone) await this.assertPhoneAvailable(data.phone)
+    return super.create(data)
+  }
+
+  async update(id: string, data: DeepPartial<Client>) {
+    if (data.phone) await this.assertPhoneAvailable(data.phone, id)
+    return super.update(id, data)
+  }
+
+  private async assertPhoneAvailable(phone: string, excludingClientId?: string) {
+    const existing = await this.clients.findOneBy({ phone })
+    if (existing && existing.id !== excludingClientId) {
+      throw new ConflictException('Ce numéro de téléphone est déjà utilisé par un autre client.')
+    }
   }
 
   async rentalHistory(clientId: string, query: { page?: number; limit?: number } = {}) {

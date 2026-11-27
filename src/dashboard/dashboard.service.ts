@@ -6,6 +6,7 @@ import { Expense } from '../expenses/entities/expense.entity';
 import { Payment } from '../payments/entities/payment.entity';
 import { Rental } from '../rentals/entities/rental.entity';
 import {
+  PaymentEntryType,
   RentalStatus,
   RecordStatus,
   ReservationStatus,
@@ -82,7 +83,11 @@ export class DashboardService {
       completedRentals,
     ] = await Promise.all([
       this.payments.createQueryBuilder('payment')
-        .select('COALESCE(SUM(payment.amount), 0)', 'sum')
+        .select(
+          'COALESCE(SUM(CASE WHEN payment.entry_type = :refund THEN -payment.amount ELSE payment.amount END), 0)',
+          'sum',
+        )
+        .setParameter('refund', PaymentEntryType.REFUND)
         .getRawOne(),
       this.expenses.createQueryBuilder('expense')
         .select('COALESCE(SUM(expense.amount), 0)', 'sum')
@@ -100,8 +105,12 @@ export class DashboardService {
       this.vehicles.find({ where: { conditionStatus: VehicleCondition.MAINTENANCE } }),
       this.payments.createQueryBuilder('payment')
         .select("DATE_FORMAT(payment.paid_at, '%Y-%m')", 'month')
-        .addSelect('SUM(payment.amount)', 'revenue')
+        .addSelect(
+          'COALESCE(SUM(CASE WHEN payment.entry_type = :refund THEN -payment.amount ELSE payment.amount END), 0)',
+          'revenue',
+        )
         .where('payment.paid_at >= DATE_SUB(CURRENT_DATE, INTERVAL 11 MONTH)')
+        .setParameter('refund', PaymentEntryType.REFUND)
         .groupBy('month')
         .orderBy('month', 'ASC')
         .getRawMany(),

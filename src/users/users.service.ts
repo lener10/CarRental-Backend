@@ -75,7 +75,7 @@ export class UsersService extends CrudService<User> {
       throw new ConflictException("Cette adresse e-mail est deja utilisee.");
     if (!this.mail.isConfigured())
       throw new ServiceUnavailableException(
-        "L’envoi des e-mails n’est pas configuré. L’utilisateur n’a pas été créé.",
+        "L’envoi des e-mails n’est pas configure. L’utilisateur n’a pas ete cree.",
       );
     const temporaryPassword = Array.from(
       { length: 8 },
