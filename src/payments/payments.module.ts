@@ -7,7 +7,11 @@ import { PaymentsService } from "./payments.service";
 import { ActivityLogsModule } from "../activity-logs/activity-logs.module";
 import { ThrottlerModule } from "@nestjs/throttler";
 @Module({
-  imports: [TypeOrmModule.forFeature([Payment, Rental]), ActivityLogsModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }])],
+  imports: [
+    TypeOrmModule.forFeature([Payment, Rental]),
+    ActivityLogsModule,
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+  ],
   controllers: [PaymentsController],
   providers: [PaymentsService],
 })

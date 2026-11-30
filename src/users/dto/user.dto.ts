@@ -17,7 +17,13 @@ export class CreateUserDto {
   @IsString() @IsNotEmpty() @MaxLength(100) firstName!: string;
   @IsString() @IsNotEmpty() @MaxLength(100) lastName!: string;
   @IsEmail() @MaxLength(190) email!: string;
-  @IsOptional() @IsString() @Matches(PHONE_NUMBER_REGEX, { message: "Le format du téléphone est invalide." }) @MaxLength(40) phone?: string;
+  @IsOptional()
+  @IsString()
+  @Matches(PHONE_NUMBER_REGEX, {
+    message: "Le format du téléphone est invalide.",
+  })
+  @MaxLength(40)
+  phone?: string;
   @IsOptional() @IsEnum(UserRole) role?: UserRole;
 }
 
@@ -25,7 +31,13 @@ export class UpdateUserDto {
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) firstName?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) lastName?: string;
   @IsOptional() @IsEmail() @MaxLength(190) email?: string;
-  @IsOptional() @IsString() @Matches(PHONE_NUMBER_REGEX, { message: "Le format du téléphone est invalide." }) @MaxLength(40) phone?: string;
+  @IsOptional()
+  @IsString()
+  @Matches(PHONE_NUMBER_REGEX, {
+    message: "Le format du téléphone est invalide.",
+  })
+  @MaxLength(40)
+  phone?: string;
   @IsOptional() @IsEnum(UserRole) role?: UserRole;
   @IsOptional() @IsBoolean() isActive?: boolean;
 }

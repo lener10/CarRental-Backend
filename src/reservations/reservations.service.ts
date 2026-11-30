@@ -57,7 +57,8 @@ export class ReservationsService {
     return this.reservations
       .findOne({ where: { id }, relations: { client: true, vehicle: true } })
       .then((reservation) => {
-        if (!reservation) throw new NotFoundException("Réservation introuvable.");
+        if (!reservation)
+          throw new NotFoundException("Réservation introuvable.");
         return reservation;
       });
   }
@@ -70,7 +71,9 @@ export class ReservationsService {
         lock: { mode: "pessimistic_write" },
       });
       if (!vehicle) throw new NotFoundException("Véhicule introuvable.");
-      if (!(await manager.getRepository(Client).existsBy({ id: dto.clientId }))) {
+      if (
+        !(await manager.getRepository(Client).existsBy({ id: dto.clientId }))
+      ) {
         throw new NotFoundException("Client introuvable.");
       }
       this.validateReservableVehicle(vehicle);
@@ -155,9 +158,10 @@ export class ReservationsService {
         id,
       );
 
-      const dailyPrice = vehicleId === reservation.vehicleId
-        ? reservation.dailyPrice
-        : vehicle.dailyPrice;
+      const dailyPrice =
+        vehicleId === reservation.vehicleId
+          ? reservation.dailyPrice
+          : vehicle.dailyPrice;
       const days = calculateRentalDays(
         new Date(startDate + "T00:00:00Z"),
         new Date(endDate + "T00:00:00Z"),

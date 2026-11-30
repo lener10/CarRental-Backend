@@ -27,7 +27,16 @@ export class DashboardService {
   ) {}
 
   async summary() {
-    const [vehicles, totalClients, totalReservations, totalRentals, totalExpenses, currentReservations, currentRentals] =
+    const [
+      vehicles,
+      totalClients,
+      totalReservations,
+      totalRentals,
+      totalExpenses,
+      currentReservations,
+      currentRentals,
+      overdueRentals,
+    ] =
       await Promise.all([
         this.vehicles.find(),
         this.clients.count(),
@@ -46,6 +55,12 @@ export class DashboardService {
             { status: RentalStatus.ONGOING, now: new Date() },
           )
           .getMany(),
+        this.rentals.createQueryBuilder('rental')
+          .where(
+            'rental.status = :status AND rental.expected_return_at < :now AND rental.actual_return_at IS NULL',
+            { status: RentalStatus.ONGOING, now: new Date() },
+          )
+          .getCount(),
       ]);
 
     const occupiedIds = new Set([
@@ -144,6 +159,7 @@ export class DashboardService {
       totalRentals,
       totalExpenses,
       ongoingRentals: currentRentals.length,
+      overdueRentals,
       occupancyRate: vehicles.length ? Math.round((occupiedVehicles / vehicles.length) * 100) : 0,
       revenue: revenue.toFixed(2),
       expenses: expenses.toFixed(2),
