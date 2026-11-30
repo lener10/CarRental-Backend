@@ -4,24 +4,82 @@ import { DeepPartial, Repository } from 'typeorm'
 import { CrudService } from '../common/crud.service'
 import { Rental } from '../rentals/entities/rental.entity'
 import { Client } from './entities/client.entity'
+import { ActivityLogsService } from '../activity-logs/activity-logs.service'
 
 @Injectable()
 export class ClientsService extends CrudService<Client> {
   constructor(
     @InjectRepository(Client) private readonly clients: Repository<Client>,
     @InjectRepository(Rental) private readonly rentals: Repository<Rental>,
+    private readonly logs: ActivityLogsService,
   ) {
     super(clients, ['firstName', 'lastName', 'phone', 'email'])
   }
 
-  async create(data: DeepPartial<Client>) {
+  async create(data: DeepPartial<Client>, userId?: string, ipAddress?: string) {
     if (data.phone) await this.assertPhoneAvailable(data.phone)
-    return super.create(data)
+    const client = await super.create(data)
+    await this.logs.record({
+      userId: userId || null,
+      action: 'CREATE',
+      entityType: 'client',
+      entityId: client.id,
+      ipAddress: ipAddress || null,
+      details: {
+        firstName: client.firstName,
+        lastName: client.lastName,
+        phone: client.phone,
+        email: client.email,
+      },
+    })
+    return client
   }
 
-  async update(id: string, data: DeepPartial<Client>) {
+  async update(id: string, data: DeepPartial<Client>, userId?: string, ipAddress?: string) {
     if (data.phone) await this.assertPhoneAvailable(data.phone, id)
-    return super.update(id, data)
+    const before = await super.get(id)
+    const client = await super.update(id, data)
+    await this.logs.record({
+      userId: userId || null,
+      action: 'UPDATE',
+      entityType: 'client',
+      entityId: client.id,
+      ipAddress: ipAddress || null,
+      details: {
+        before: {
+          firstName: before.firstName,
+          lastName: before.lastName,
+          phone: before.phone,
+          email: before.email,
+        },
+        after: {
+          firstName: client.firstName,
+          lastName: client.lastName,
+          phone: client.phone,
+          email: client.email,
+        },
+      },
+    })
+    return client
+  }
+
+  async remove(id: string, userId?: string, ipAddress?: string) {
+    const client = await super.get(id)
+    const result = await super.remove(id)
+    await this.logs.record({
+      userId: userId || null,
+      action: 'DELETE',
+      entityType: 'client',
+      entityId: id,
+      ipAddress: ipAddress || null,
+      details: {
+        firstName: client.firstName,
+        lastName: client.lastName,
+        phone: client.phone,
+        email: client.email,
+      },
+    })
+    return result
   }
 
   private async assertPhoneAvailable(phone: string, excludingClientId?: string) {
