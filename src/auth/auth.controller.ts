@@ -38,18 +38,22 @@ class ResetForgottenPasswordDto {
   @IsString() @MinLength(8) @MaxLength(72) password!: string;
 }
 class LoginDto {
-  @IsEmail() email!: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(190) identifier?: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(190) username?: string;
+  @IsOptional() @IsString() @IsNotEmpty() @MaxLength(190) email?: string;
   @IsString() @MinLength(1) password!: string;
 }
 class RegisterAdminDto {
   @IsString() @IsNotEmpty() @MaxLength(100) firstName!: string;
   @IsString() @IsNotEmpty() @MaxLength(100) lastName!: string;
+  @IsString() @MinLength(3) @MaxLength(50) @Matches(/^[a-zA-Z0-9._-]+$/) username!: string;
   @IsEmail() @MaxLength(190) email!: string;
   @IsString() @MinLength(8) @MaxLength(72) @Matches(/\S/) password!: string;
 }
 class ProfileDto {
   @IsOptional() @IsString() firstName?: string;
   @IsOptional() @IsString() lastName?: string;
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(50) @Matches(/^[a-zA-Z0-9._-]+$/) username?: string;
   @IsOptional() @IsString() @MaxLength(40) @Matches(PHONE_NUMBER_REGEX, { message: "Le format du téléphone est invalide." }) phone?: string;
 }
 class PasswordDto {
@@ -73,7 +77,7 @@ export class AuthController {
     return this.service.resetForgottenPassword(dto.token, dto.password);
   }
   @Post("login") login(@Body() dto: LoginDto) {
-    return this.service.login(dto.email, dto.password);
+    return this.service.login(dto.identifier ?? dto.username ?? dto.email ?? "", dto.password);
   }
   @UseGuards(JwtAuthGuard) @Get("me") me(
     @Req() req: Request & { user: { id: string } },

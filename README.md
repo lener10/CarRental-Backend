@@ -20,15 +20,15 @@ npm run build
 npm run start:dev
 ```
 
-Never commit `.env`. TypeORM synchronizes the entity schema automatically in development. Synchronization is disabled when `NODE_ENV=production`.
+
 
 ## First administrator
 
-There is no public sign-up route. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD` (at least 8 characters), `ADMIN_FIRST_NAME` and `ADMIN_LAST_NAME`, then run `npm run seed:admin`. The script hashes the password with bcrypt and refuses duplicate email addresses. Do not commit these environment values.
+There is no public sign-up route. Set `ADMIN_EMAIL`, `ADMIN_USERNAME` (3-50 letters, numbers, `.`, `_` or `-`), `ADMIN_PASSWORD` (at least 12 characters), `ADMIN_FIRST_NAME` and `ADMIN_LAST_NAME`, then run `npm run seed:admin`. The script hashes the password with bcrypt and refuses duplicate email addresses or usernames. Do not commit these environment values.
 
 ## Authentication and routes
 
-`POST /api/auth/login` accepts `{ "email": "...", "password": "..." }` and returns an `access_token` with a user object that excludes the password hash. Send the token as `Authorization: Bearer <token>`. Profile routes: `GET /api/auth/me`, `PATCH /api/auth/profile`, `PATCH /api/auth/password`. JWT logout is client-side: discard the token.
+`POST /api/auth/login` accepts `{ "email": "...", "password": "..." }`, `{ "username": "...", "password": "..." }`, or `{ "identifier": "...", "password": "..." }`. The identifier can be an email address or username. It returns an `access_token` with a user object that excludes the password hash. Send the token as `Authorization: Bearer <token>`. Profile routes: `GET /api/auth/me`, `PATCH /api/auth/profile`, `PATCH /api/auth/password`. JWT logout is client-side: discard the token.
 
 Main modules: `/api/users`, `/api/clients`, `/api/categories`, `/api/vehicles`, `/api/reservations`, `/api/rentals`, `/api/payments`, `/api/expenses`, `/api/suppliers`, `/api/activity-logs`, `/api/dashboard` and `/api/reports`. Most lists accept `page`, `limit` and `q`; reports accept ISO `from` and `to` dates. Role checks protect management and financial routes. Historical records use restrictive foreign keys.
 
@@ -53,6 +53,10 @@ Development creates the token table through TypeORM synchronization. In producti
 Creating a user requires the SMTP settings above. The API generates a random 8-character temporary password and emails it to the new address. The user must change it at first login; the API blocks other authenticated routes until that change is complete. If SMTP rejects the recipient or the send fails, the user record is removed and the API returns an error. Mail servers cannot reliably confirm that a mailbox exists beyond an explicit delivery rejection.
 
 Development adds `must_change_password` through TypeORM synchronization. In production, apply `scripts/2026-11-17-user-password-setup.sql` once before deploying the new API.
+
+## Usernames
+
+Usernames are required, unique, and stored in lowercase. They may contain 3-50 letters, numbers, periods, underscores, or hyphens. The initial administrator registration (`POST /api/auth/register-admin`) and users created through `POST /api/users` must include a username; it can also be updated through the user or profile endpoint. Apply `scripts/2026-12-05-usernames.sql` once to any existing database before deploying this API version. Existing accounts receive a generated `user<ID>` username and can sign in with it or their email.
 
 CREATE DATABASE carrental_manager
 CHARACTER SET utf8mb4

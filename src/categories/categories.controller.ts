@@ -20,9 +20,11 @@ import { CategoriesService } from "./categories.service";
 @Controller("categories")
 export class CategoriesController {
   constructor(private readonly service: CategoriesService) {}
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @Get() list(@Query() q: PaginationDto) {
     return this.service.list(q);
   }
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @Get(":id") get(@Param("id") id: string) {
     return this.service.get(id);
   }

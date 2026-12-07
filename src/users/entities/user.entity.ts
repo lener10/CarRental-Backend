@@ -2,6 +2,7 @@
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
@@ -14,10 +15,12 @@ import { Expense } from "../../expenses/entities/expense.entity";
 import { ActivityLog } from "../../activity-logs/entities/activity-log.entity";
 
 @Entity("users")
+@Index("UQ_users_username", ["username"], { unique: true })
 export class User {
   @PrimaryGeneratedColumn({ type: "bigint", unsigned: true }) id!: string;
   @Column({ name: "first_name", length: 100 }) firstName!: string;
   @Column({ name: "last_name", length: 100 }) lastName!: string;
+  @Column({ length: 50 }) username!: string;
   @Column({ unique: true, length: 190 }) email!: string;
   @Column({ name: "password_hash", select: false, length: 255 })
   passwordHash!: string;

@@ -28,4 +28,3 @@ import { JwtStrategy } from "./jwt.strategy";
   exports: [AuthService, PassportModule],
 })
 export class AuthModule {}
-

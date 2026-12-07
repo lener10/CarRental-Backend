@@ -36,6 +36,7 @@ export class AuthService {
   async createInitialAdmin(data: {
     firstName: string;
     lastName: string;
+    username: string;
     email: string;
     password: string;
   }) {
@@ -45,6 +46,7 @@ export class AuthService {
       throw new BadRequestException("Le prénom et le nom sont obligatoires.");
 
     const email = data.email.trim().toLowerCase();
+    const username = data.username.trim().toLowerCase();
     const passwordHash = await bcrypt.hash(data.password, 12);
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -66,11 +68,14 @@ export class AuthService {
         throw new ConflictException(
           "Le compte administrateur initial a déjà été créé.",
         );
+      if (await users.existsBy({ username }))
+        throw new ConflictException("Ce nom d’utilisateur est déjà utilisé.");
 
       const user = await users.save(
         users.create({
           firstName,
           lastName,
+          username,
           email,
           passwordHash,
           role: UserRole.ADMIN,
@@ -92,11 +97,14 @@ export class AuthService {
     }
   }
 
-  async login(email: string, password: string) {
+  async login(identifier: string, password: string) {
+    const normalizedIdentifier = identifier.trim().toLowerCase();
     const user = await this.users
       .createQueryBuilder("user")
       .addSelect("user.passwordHash")
-      .where("user.email = :email", { email: email.toLowerCase() })
+      .where("(user.email = :identifier OR user.username = :identifier)", {
+        identifier: normalizedIdentifier,
+      })
       .getOne();
     if (!user || !user.isActive || !(await bcrypt.compare(password, user.passwordHash)))
       throw new UnauthorizedException("Identifiants invalides");
@@ -176,7 +184,17 @@ export class AuthService {
     return this.publicUser(user);
   }
 
-  async updateProfile(id: string, data: Partial<Pick<User, "firstName" | "lastName" | "phone">>) {
+  async updateProfile(
+    id: string,
+    data: Partial<Pick<User, "firstName" | "lastName" | "username" | "phone">>,
+  ) {
+    if (data.username !== undefined) {
+      const username = data.username.trim().toLowerCase();
+      const existing = await this.users.findOneBy({ username });
+      if (existing && existing.id !== id)
+        throw new ConflictException("Ce nom d’utilisateur est déjà utilisé.");
+      data.username = username;
+    }
     await this.users.update(id, data);
     return this.me(id);
   }
@@ -246,6 +264,7 @@ export class AuthService {
       id: user.id,
       first_name: user.firstName,
       last_name: user.lastName,
+      username: user.username,
       email: user.email,
       role: user.role,
       profileImageUrl: user.profileImageUrl,

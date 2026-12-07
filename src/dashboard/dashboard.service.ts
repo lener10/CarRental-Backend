@@ -10,6 +10,7 @@ import {
   RentalStatus,
   RecordStatus,
   ReservationStatus,
+  UserRole,
   VehicleCondition,
 } from '../common/enums/domain.enums';
 import { Reservation } from '../reservations/entities/reservation.entity';
@@ -26,7 +27,9 @@ export class DashboardService {
     @InjectRepository(Expense) private readonly expenses: Repository<Expense>,
   ) {}
 
-  async summary() {
+  async summary(role: UserRole) {
+    const canViewFinancials =
+      role === UserRole.ADMIN || role === UserRole.MANAGER;
     const [
       vehicles,
       totalClients,
@@ -42,7 +45,7 @@ export class DashboardService {
         this.clients.count(),
         this.reservations.count(),
         this.rentals.count(),
-        this.expenses.count(),
+        canViewFinancials ? this.expenses.count() : Promise.resolve(undefined),
         this.reservations.createQueryBuilder('reservation')
           .where(
             'reservation.status = :status AND reservation.start_date <= :day AND reservation.end_date > :day',
@@ -97,16 +100,20 @@ export class DashboardService {
       vehicleDistribution,
       completedRentals,
     ] = await Promise.all([
-      this.payments.createQueryBuilder('payment')
+      canViewFinancials
+        ? this.payments.createQueryBuilder('payment')
         .select(
           'COALESCE(SUM(CASE WHEN payment.entry_type = :refund THEN -payment.amount ELSE payment.amount END), 0)',
           'sum',
         )
         .setParameter('refund', PaymentEntryType.REFUND)
-        .getRawOne(),
-      this.expenses.createQueryBuilder('expense')
+        .getRawOne()
+        : Promise.resolve(null),
+      canViewFinancials
+        ? this.expenses.createQueryBuilder('expense')
         .select('COALESCE(SUM(expense.amount), 0)', 'sum')
-        .getRawOne(),
+        .getRawOne()
+        : Promise.resolve(null),
       this.rentals.find({
         relations: { client: true, vehicle: true },
         order: { createdAt: 'DESC' },
@@ -118,7 +125,8 @@ export class DashboardService {
         take: 5,
       }),
       this.vehicles.find({ where: { conditionStatus: VehicleCondition.MAINTENANCE } }),
-      this.payments.createQueryBuilder('payment')
+      canViewFinancials
+        ? this.payments.createQueryBuilder('payment')
         .select("DATE_FORMAT(payment.paid_at, '%Y-%m')", 'month')
         .addSelect(
           'COALESCE(SUM(CASE WHEN payment.entry_type = :refund THEN -payment.amount ELSE payment.amount END), 0)',
@@ -128,7 +136,8 @@ export class DashboardService {
         .setParameter('refund', PaymentEntryType.REFUND)
         .groupBy('month')
         .orderBy('month', 'ASC')
-        .getRawMany(),
+        .getRawMany()
+        : Promise.resolve([]),
       this.vehicles.createQueryBuilder('vehicle')
         .leftJoin('vehicle.category', 'category')
         .select('category.name', 'name')
@@ -146,9 +155,16 @@ export class DashboardService {
       (rental) => rental.actualReturnAt && new Date(rental.actualReturnAt) <= new Date(rental.expectedReturnAt),
     ).length;
     const completedWithReturnDate = completedRentals.filter((rental) => rental.actualReturnAt).length;
-    const averageDailyPrice = vehicles.length
+    const averageDailyPrice = canViewFinancials && vehicles.length
       ? vehicles.reduce((sum, vehicle) => sum + Number(vehicle.dailyPrice || 0), 0) / vehicles.length
-      : 0;
+      : undefined;
+
+    const safeLastRentals = canViewFinancials
+      ? lastRentals
+      : lastRentals.map(({ dailyPrice, totalAmount, ...rental }) => rental);
+    const safeRecentReservations = canViewFinancials
+      ? recentReservations
+      : recentReservations.map(({ dailyPrice, estimatedTotal, ...reservation }) => reservation);
 
     return {
       totalVehicles: vehicles.length,
@@ -157,18 +173,12 @@ export class DashboardService {
       totalClients,
       totalReservations,
       totalRentals,
-      totalExpenses,
       ongoingRentals: currentRentals.length,
       overdueRentals,
       occupancyRate: vehicles.length ? Math.round((occupiedVehicles / vehicles.length) * 100) : 0,
-      revenue: revenue.toFixed(2),
-      expenses: expenses.toFixed(2),
-      estimatedProfit: (revenue - expenses).toFixed(2),
-      averageDailyPrice: averageDailyPrice.toFixed(2),
       onTimeReturnRate: completedWithReturnDate
         ? Math.round((returnedOnTime / completedWithReturnDate) * 100)
         : 0,
-      monthlyRevenue,
       vehicleDistribution: vehicleDistribution.map((item) => ({
         name: item.name,
         total: Number(item.total),
@@ -179,8 +189,8 @@ export class DashboardService {
         { name: 'En maintenance', value: maintenanceVehicles },
         { name: 'Autres indisponibles', value: otherUnavailableVehicles },
       ],
-      lastRentals,
-      recentReservations,
+      lastRentals: safeLastRentals,
+      recentReservations: safeRecentReservations,
       alerts: {
         maintenanceVehicles: maintenance,
         unavailableVehicles: vehicles
@@ -196,6 +206,16 @@ export class DashboardService {
             recordStatus: vehicle.recordStatus,
           })),
       },
+      ...(canViewFinancials
+          ? {
+              totalExpenses,
+              revenue: revenue.toFixed(2),
+              expenses: expenses.toFixed(2),
+              estimatedProfit: (revenue - expenses).toFixed(2),
+              averageDailyPrice: averageDailyPrice?.toFixed(2) ?? '0.00',
+              monthlyRevenue,
+            }
+          : {}),
     };
   }
 }

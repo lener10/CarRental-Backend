@@ -29,7 +29,7 @@ export class UsersService extends CrudService<User> {
     private readonly logs: ActivityLogsService,
     private readonly mail: MailService,
   ) {
-    super(users, ["firstName", "lastName", "email", "phone"]);
+    super(users, ["firstName", "lastName", "username", "email", "phone"]);
   }
 
   async listUsers(query: UsersQueryDto) {
@@ -41,7 +41,7 @@ export class UsersService extends CrudService<User> {
 
     if (search) {
       builder.where(
-        "(user.firstName LIKE :q OR user.lastName LIKE :q OR user.email LIKE :q OR user.phone LIKE :q)",
+        "(user.firstName LIKE :q OR user.lastName LIKE :q OR user.username LIKE :q OR user.email LIKE :q OR user.phone LIKE :q)",
         { q: `%${search}%` },
       );
       hasWhere = true;
@@ -71,8 +71,11 @@ export class UsersService extends CrudService<User> {
     if (!firstName || !lastName)
       throw new BadRequestException("Le prenom et le nom sont obligatoires.");
     const email = dto.email.trim().toLowerCase();
+    const username = dto.username.trim().toLowerCase();
     if (await this.users.existsBy({ email }))
       throw new ConflictException("Cette adresse e-mail est deja utilisee.");
+    if (await this.users.existsBy({ username }))
+      throw new ConflictException("Ce nom d’utilisateur est déjà utilisé.");
     if (!this.mail.isConfigured())
       throw new ServiceUnavailableException(
         "L’envoi des e-mails n’est pas configure. L’utilisateur n’a pas ete cree.",
@@ -84,6 +87,7 @@ export class UsersService extends CrudService<User> {
     const user = this.users.create({
       firstName,
       lastName,
+      username,
       email,
       phone: dto.phone?.trim() || null,
       role: dto.role,
@@ -132,6 +136,7 @@ export class UsersService extends CrudService<User> {
     const before = {
       firstName: user.firstName,
       lastName: user.lastName,
+      username: user.username,
       email: user.email,
       phone: user.phone,
       role: user.role,
@@ -143,6 +148,13 @@ export class UsersService extends CrudService<User> {
     if ((dto.firstName !== undefined && !user.firstName) || (dto.lastName !== undefined && !user.lastName))
       throw new BadRequestException("Le prenom et le nom ne peuvent pas etre vides.");
     if (dto.phone !== undefined) user.phone = dto.phone.trim() || null;
+    if (dto.username !== undefined) {
+      const username = dto.username.trim().toLowerCase();
+      const existing = await this.users.findOneBy({ username });
+      if (existing && existing.id !== user.id)
+        throw new ConflictException("Ce nom d’utilisateur est déjà utilisé.");
+      user.username = username;
+    }
     if (dto.role !== undefined) user.role = dto.role;
     if (dto.isActive !== undefined) user.isActive = dto.isActive;
     if (dto.email) {
@@ -164,6 +176,7 @@ export class UsersService extends CrudService<User> {
         after: {
           firstName: saved.firstName,
           lastName: saved.lastName,
+          username: saved.username,
           email: saved.email,
           phone: saved.phone,
           role: saved.role,

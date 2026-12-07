@@ -20,12 +20,12 @@ import { SupplierDto, UpdateSupplierDto } from "./dto/supplier.dto";
 @Controller("suppliers")
 export class SuppliersController {
   constructor(private readonly service: SuppliersService) {}
-  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE) @Get() list(
+  @Roles(UserRole.ADMIN, UserRole.MANAGER) @Get() list(
     @Query() q: PaginationDto,
   ) {
     return this.service.list(q);
   }
-  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE) @Get(":id") get(
+  @Roles(UserRole.ADMIN, UserRole.MANAGER) @Get(":id") get(
     @Param("id") id: string,
   ) {
     return this.service.get(id);

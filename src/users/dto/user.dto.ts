@@ -16,6 +16,7 @@ import { PHONE_NUMBER_REGEX } from "../../common/validators/phone-number";
 export class CreateUserDto {
   @IsString() @IsNotEmpty() @MaxLength(100) firstName!: string;
   @IsString() @IsNotEmpty() @MaxLength(100) lastName!: string;
+  @IsString() @Matches(/^[a-zA-Z0-9._-]{3,50}$/) username!: string;
   @IsEmail() @MaxLength(190) email!: string;
   @IsOptional()
   @IsString()
@@ -30,6 +31,7 @@ export class CreateUserDto {
 export class UpdateUserDto {
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) firstName?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(100) lastName?: string;
+  @IsOptional() @IsString() @Matches(/^[a-zA-Z0-9._-]{3,50}$/) username?: string;
   @IsOptional() @IsEmail() @MaxLength(190) email?: string;
   @IsOptional()
   @IsString()
