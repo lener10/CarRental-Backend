@@ -3,6 +3,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { ConfigModule } from "@nestjs/config";
 import { User } from "./users/entities/user.entity";
 import { PasswordResetToken } from "./auth/password-reset-token.entity";
+import { LoginAttempt } from "./auth/login-attempt.entity";
 import { Client } from "./clients/entities/client.entity";
 import { Category } from "./categories/entities/category.entity";
 import { Vehicle } from "./vehicles/entities/vehicle.entity";
@@ -39,6 +40,7 @@ import { ActivityLogsModule } from "./activity-logs/activity-logs.module";
       entities: [
         User,
         PasswordResetToken,
+        LoginAttempt,
         Client,
         Category,
         Vehicle,

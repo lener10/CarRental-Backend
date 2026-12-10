@@ -30,6 +30,8 @@ There is no public sign-up route. Set `ADMIN_EMAIL`, `ADMIN_USERNAME` (3-50 lett
 
 `POST /api/auth/login` accepts `{ "email": "...", "password": "..." }`, `{ "username": "...", "password": "..." }`, or `{ "identifier": "...", "password": "..." }`. The identifier can be an email address or username. It returns an `access_token` with a user object that excludes the password hash. Send the token as `Authorization: Bearer <token>`. Profile routes: `GET /api/auth/me`, `PATCH /api/auth/profile`, `PATCH /api/auth/password`. JWT logout is client-side: discard the token.
 
+Login failures are rate-limited per identifier/IP pair and per IP address. Five failures trigger a 15-second lock, ten trigger 2 minutes, and fifteen trigger 1 hour. Failure counts expire after one hour without another failed login; a successful login clears the pair-specific count. Attempt keys are HMAC-hashed, and lockouts are shared across API instances through MySQL. In production, apply `scripts/2026-12-10-login-attempts.sql` before deploying this API version. Development creates the table through TypeORM synchronization.
+
 Main modules: `/api/users`, `/api/clients`, `/api/categories`, `/api/vehicles`, `/api/reservations`, `/api/rentals`, `/api/payments`, `/api/expenses`, `/api/suppliers`, `/api/activity-logs`, `/api/dashboard` and `/api/reports`. Most lists accept `page`, `limit` and `q`; reports accept ISO `from` and `to` dates. Role checks protect management and financial routes. Historical records use restrictive foreign keys.
 
 ## Quality commands

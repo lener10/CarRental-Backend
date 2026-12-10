@@ -6,12 +6,13 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { User } from "../users/entities/user.entity";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { LoginAttempt } from "./login-attempt.entity";
 import { PasswordResetToken } from "./password-reset-token.entity";
 import { MailModule } from "./mail.module";
 import { JwtStrategy } from "./jwt.strategy";
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, PasswordResetToken]),
+    TypeOrmModule.forFeature([User, PasswordResetToken, LoginAttempt]),
     PassportModule,
     MailModule,
     JwtModule.registerAsync({

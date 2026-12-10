@@ -76,8 +76,13 @@ export class AuthController {
   @Post("reset-password") resetForgottenPassword(@Body() dto: ResetForgottenPasswordDto) {
     return this.service.resetForgottenPassword(dto.token, dto.password);
   }
-  @Post("login") login(@Body() dto: LoginDto) {
-    return this.service.login(dto.identifier ?? dto.username ?? dto.email ?? "", dto.password);
+  @Post("login") login(
+    @Body() dto: LoginDto,
+  ) {
+    return this.service.login(
+      dto.identifier ?? dto.username ?? dto.email ?? "",
+      dto.password,
+    );
   }
   @UseGuards(JwtAuthGuard) @Get("me") me(
     @Req() req: Request & { user: { id: string } },
