@@ -357,7 +357,7 @@ export class AuthService {
         !token.user?.isActive
       )
         throw new BadRequestException(
-          "Ce lien de r\u00e9initialisation est invalide ou expir\u00e9.",
+          "Ce lien de reinitialisation est invalide ou expiré.",
         );
 
       const user = await manager
@@ -365,7 +365,7 @@ export class AuthService {
         .findOneBy({ id: token.userId });
       if (!user || !user.isActive)
         throw new BadRequestException(
-          "Ce lien de r\u00e9initialisation est invalide ou expir\u00e9.",
+          "Ce lien de reinitialisation est invalide ou expiré.",
         );
       user.passwordHash = await bcrypt.hash(newPassword, 12);
       user.mustChangePassword = false;

@@ -3,12 +3,14 @@ import { InjectRepository } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
 import { Expense } from '../expenses/entities/expense.entity'
 import { Payment } from '../payments/entities/payment.entity'
-import { PaymentEntryType, RentalStatus } from '../common/enums/domain.enums'
+import { PaymentEntryType, RentalStatus, ReservationStatus } from '../common/enums/domain.enums'
 import { Rental } from '../rentals/entities/rental.entity'
+import { Reservation } from '../reservations/entities/reservation.entity'
 
 type MoneyRow = { gross?: string | number; refunds?: string | number }
 type MonthMoneyRow = { month: string; gross?: string | number; refunds?: string | number }
 type MonthExpenseRow = { month: string; expenses?: string | number }
+type ReservationStatusRow = { status: ReservationStatus; count: string | number }
 
 function amount(value?: string | number) {
   const parsed = Number(value || 0)
@@ -24,6 +26,7 @@ export class ReportsService {
     @InjectRepository(Payment) private readonly payments: Repository<Payment>,
     @InjectRepository(Expense) private readonly expenses: Repository<Expense>,
     @InjectRepository(Rental) private readonly rentals: Repository<Rental>,
+    @InjectRepository(Reservation) private readonly reservations: Repository<Reservation>,
   ) {}
 
   async byPeriod(from?: string, to?: string) {
@@ -44,7 +47,7 @@ export class ReportsService {
     const end = to || today
     const periodParams = { start, end }
 
-    const [paymentSummary, expenseSummary, paymentMonths, expenseMonths, createdRentals, completedRentals, cancelledRentals] = await Promise.all([
+    const [paymentSummary, expenseSummary, paymentMonths, expenseMonths, createdRentals, completedRentals, cancelledRentals, reservationStatusRows] = await Promise.all([
       this.payments.createQueryBuilder('payment')
         .select('COALESCE(SUM(CASE WHEN payment.entry_type = :refund THEN 0 ELSE payment.amount END), 0)', 'gross')
         .addSelect('COALESCE(SUM(CASE WHEN payment.entry_type = :refund THEN payment.amount ELSE 0 END), 0)', 'refunds')
@@ -82,12 +85,40 @@ export class ReportsService {
         .where('rental.status = :status', { status: RentalStatus.CANCELLED })
         .andWhere('rental.created_at >= :start AND rental.created_at < DATE_ADD(:end, INTERVAL 1 DAY)', periodParams)
         .getCount(),
+      this.reservations.createQueryBuilder('reservation')
+        .select('reservation.status', 'status')
+        .addSelect('COUNT(*)', 'count')
+        .where('reservation.created_at >= :start AND reservation.created_at < DATE_ADD(:end, INTERVAL 1 DAY)', periodParams)
+        .groupBy('reservation.status')
+        .getRawMany<ReservationStatusRow>(),
     ])
 
     const gross = amount(paymentSummary?.gross)
     const refunds = amount(paymentSummary?.refunds)
     const netRevenue = gross - refunds
     const expenses = amount(expenseSummary?.expenses)
+    const reservationCounts = {
+      pending: 0,
+      confirmed: 0,
+      cancelled: 0,
+      completed: 0,
+    }
+    for (const row of reservationStatusRows) {
+      switch (row.status) {
+        case ReservationStatus.PENDING:
+          reservationCounts.pending = Number(row.count)
+          break
+        case ReservationStatus.CONFIRMED:
+          reservationCounts.confirmed = Number(row.count)
+          break
+        case ReservationStatus.CANCELLED:
+          reservationCounts.cancelled = Number(row.count)
+          break
+        case ReservationStatus.COMPLETED:
+          reservationCounts.completed = Number(row.count)
+          break
+      }
+    }
     const byMonth = new Map<string, { gross: number; refunds: number; expenses: number }>()
     for (const row of paymentMonths) {
       byMonth.set(row.month, { gross: amount(row.gross), refunds: amount(row.refunds), expenses: 0 })
@@ -122,6 +153,10 @@ export class ReportsService {
         created: createdRentals,
         completed: completedRentals,
         cancelled: cancelledRentals,
+      },
+      reservations: {
+        ...reservationCounts,
+        total: Object.values(reservationCounts).reduce((total, count) => total + count, 0),
       },
       monthly,
     }
